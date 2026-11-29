@@ -1,0 +1,62 @@
+# The k3s version the cluster runs. Changing `version` (both Plans, same value) upgrades k3s: masters first, one at a
+# time (etcd keeps quorum), then workers, drained one at a time. Kubernetes supports one minor version per step:
+# for 1.37 -> 1.39 go through the latest 1.38 patch first and wait for every node to report it
+# (kubectl get nodes). Renovate opens patch updates as PRs; minor updates wait for approval in its Dependency
+# Dashboard. ADR-006, ADR-027.
+---
+# Masters first, one at a time (keeps etcd quorum). They only run DaemonSets, so cordon without draining.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: server-plan
+  namespace: system-upgrade
+  annotations:
+    # The Plan CRD comes in the same sync; on a fresh cluster it does not exist yet at dry-run time
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: In
+        values: ["true"]
+  tolerations:
+    - key: node-role.kubernetes.io/master
+      operator: Exists
+      effect: NoSchedule
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  serviceAccountName: system-upgrade
+  upgrade:
+    image: rancher/k3s-upgrade
+  version: v1.37.2+k3s1
+---
+# Workers after all masters are done (prepare step waits for server-plan), drained one at a time.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: agent-plan
+  namespace: system-upgrade
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  prepare:
+    image: rancher/k3s-upgrade
+    args: ["prepare", "server-plan"]
+  drain:
+    force: true
+    deleteEmptydirData: true
+    ignoreDaemonSets: true
+    skipWaitForDeleteTimeout: 60
+  serviceAccountName: system-upgrade
+  upgrade:
+    image: rancher/k3s-upgrade
+  version: v1.37.2+k3s1

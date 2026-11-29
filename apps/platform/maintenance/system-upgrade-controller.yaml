@@ -1,0 +1,23 @@
+# platform -> maintenance -> system-upgrade-controller: upgrades k3s in place, masters one at a time, then workers
+# (drained). The target version is in system-upgrade-controller-config/plans.yaml: change it (or merge Renovate's PR)
+# and the controller rolls the cluster to it. Adopted in place from the Ansible `system_upgrade_controller` role.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: system-upgrade-controller
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/homelab-gitops.git
+    targetRevision: main
+    path: apps/platform/maintenance/system-upgrade-controller-config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: system-upgrade
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

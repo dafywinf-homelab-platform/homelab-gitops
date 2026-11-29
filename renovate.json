@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Platform dependencies: Helm charts in Argo CD Applications, and Kustomize remote bases (MetalLB). Merging here changes the live cluster, so nothing merges itself: every update is a PR to review.",
+  "description": "Platform dependencies: Helm charts in Argo CD Applications, Kustomize remote bases (MetalLB), system-upgrade-controller and the k3s version. Merging here changes the live cluster, so nothing merges itself: every update is a PR to review.",
   "extends": [
     "config:recommended"
   ],
@@ -37,6 +37,52 @@
         "/^https://github\\.com/dafywinf(-homelab-platform)?/.+\\.git$/"
       ],
       "enabled": false
+    },
+    {
+      "description": "k3s: a patch is a PR; a minor waits for approval, because Kubernetes goes one minor at a time. Merging rolls every node (masters, then workers drained)",
+      "matchDepNames": [
+        "k3s-io/k3s"
+      ],
+      "separateMinorPatch": true,
+      "prBodyNotes": [
+        "Merging this upgrades k3s on every node: system-upgrade-controller does the masters one at a time, then drains and upgrades the workers one at a time. Watch with `kubectl get nodes -w` and `kubectl -n system-upgrade get plans,jobs`."
+      ]
+    },
+    {
+      "matchDepNames": [
+        "k3s-io/k3s"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "system-upgrade-controller release files in a Kustomization",
+      "managerFilePatterns": [
+        "/(^|/)kustomization\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "rancher/system-upgrade-controller/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "depNameTemplate": "rancher/system-upgrade-controller",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "The k3s version the upgrade Plans roll the cluster to",
+      "managerFilePatterns": [
+        "/(^|/)system-upgrade-controller-config/plans\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  version: (?<currentValue>v\\d+\\.\\d+\\.\\d+\\+k3s\\d+)"
+      ],
+      "depNameTemplate": "k3s-io/k3s",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
     }
   ]
 }
