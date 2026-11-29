@@ -17,7 +17,9 @@ platform                 root Application (created by Ansible, see below) -> app
 ├── ingress              apps/platform/ingress.yaml
 │   └── traefik          Traefik chart 37.0.0 (+ ingress/traefik-extras/: traefik-config ConfigMap), LB 192.168.86.10
 ├── maintenance          apps/platform/maintenance.yaml
-│   └── kured            kured chart 6.1.0: node reboots after OS patching, 03:00-05:00
+│   ├── kured            kured chart 6.1.0: node reboots after OS patching, 03:00-05:00
+│   └── system-upgrade-controller   v0.21.1 + the k3s upgrade Plans (maintenance/system-upgrade-controller-config/):
+│                        the k3s version is set here; changing it rolls the cluster. Adopted from Ansible
 ├── monitoring           apps/platform/monitoring.yaml
 │   └── kube-monitoring  kube-monitoring-chart (kube-prometheus-stack)
 │                        (+ monitoring/kube-monitoring-extras/: grafana-admin SealedSecret)
