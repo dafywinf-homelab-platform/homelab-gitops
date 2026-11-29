@@ -1,0 +1,8 @@
+# MetalLB "native" (layer-2, no FRR) from upstream at a fixed tag, and our configuration.
+# To upgrade, change the ref. Read the release notes first: https://metallb.universe.tf/release-notes/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/metallb/metallb/config/native?ref=v0.14.8
+  - ipaddresspool.yaml
+  - l2advertisement.yaml

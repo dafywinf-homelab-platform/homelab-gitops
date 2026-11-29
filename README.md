@@ -11,6 +11,9 @@ platform                 root Application (created by Ansible, see below) -> app
 ├── environments         apps/platform/environments.yaml
 │   └── ddd-microservices-lab-sit   SIT of ddd-microservices-lab, from repo ddd-microservices-lab-deploy (app-of-apps;
 │                        it and its child Applications sync automatically)
+├── networking           apps/platform/networking.yaml
+│   └── metallb          MetalLB v0.14.8 (upstream native manifests via Kustomize) + address pool .10-.19
+│                        (networking/metallb-config/). Adopted from the k3s Ansible collection in place
 ├── ingress              apps/platform/ingress.yaml
 │   └── traefik          Traefik chart 37.0.0 (+ ingress/traefik-extras/: traefik-config ConfigMap), LB 192.168.86.10
 ├── maintenance          apps/platform/maintenance.yaml
@@ -48,6 +51,7 @@ full resync) they come up in dependency order. Argo CD waits for each wave to be
 |---|---|---|
 | -4 | secrets | The SealedSecret CRD and controller before any app ships a SealedSecret |
 | -3 | storage | StorageClasses and the Longhorn CSI driver before anything requests a volume |
+| -3 | networking | MetalLB before anything asks for a LoadBalancer address (Traefik's `.10`) |
 | -2 | ingress | Traefik (CRDs, LoadBalancer `192.168.86.10`) before anything that publishes a UI |
 | -1 | maintenance | kured |
 | 0 | monitoring | Uses ingress. New groups default to wave 0 as well |

@@ -1,0 +1,23 @@
+# platform -> networking: app-of-apps for cluster networking (MetalLB).
+# Each file in apps/platform/networking/ is one Application.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: networking
+  namespace: argocd
+  annotations:
+    # Sync wave -3: MetalLB hands out LoadBalancer addresses, so it goes before ingress (-2), whose Traefik takes .10
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/homelab-gitops.git
+    targetRevision: main
+    path: apps/platform/networking
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

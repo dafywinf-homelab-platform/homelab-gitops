@@ -1,0 +1,10 @@
+# Addresses MetalLB may give to LoadBalancer services. Outside the router's DHCP pool (which starts above .20) and
+# not including the Kubernetes API VIP .9 (kube-vip, ADR-007). Traefik pins .10; the rest are free.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: first-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.86.10-192.168.86.19
