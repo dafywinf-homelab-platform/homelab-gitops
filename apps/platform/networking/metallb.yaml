@@ -1,0 +1,41 @@
+# platform -> networking -> metallb: LoadBalancer addresses 192.168.86.10-19 in layer-2 mode (Traefik takes .10).
+# MetalLB's own "native" manifests, pulled by Kustomize from the MetalLB repo at a tag, plus our address pool
+# (metallb-config/). Adopted in place from the k3s Ansible collection's install: the same resource names, so no
+# cut-over. NEVER delete the k3s Addon `kube-system/metallb-crds`: it still labels these objects, and deleting it would
+# make k3s delete MetalLB, and with it every LoadBalancer address.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metallb
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/homelab-gitops.git
+    targetRevision: main
+    path: apps/platform/networking/metallb-config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: metallb-system
+  # The controller writes its own webhook certificate: into the Secret, the webhook configuration and the BGPPeer CRD's
+  # conversion webhook. Argo CD must not reset them, or the webhook stops working
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: metallb-webhook-cert
+      jsonPointers: [/data]
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: metallb-webhook-configuration
+      jqPathExpressions: [".webhooks[].clientConfig.caBundle"]
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jsonPointers: [/spec/conversion/webhook/clientConfig/caBundle]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # MetalLB's CRDs are too big for client-side apply's last-applied annotation
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true

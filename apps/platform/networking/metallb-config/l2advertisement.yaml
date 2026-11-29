@@ -1,0 +1,6 @@
+# Announce every pool's addresses with ARP from one speaker at a time (layer 2)
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: default
+  namespace: metallb-system
