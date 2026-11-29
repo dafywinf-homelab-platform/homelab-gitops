@@ -1,7 +1,8 @@
 name: Validate
 
 # Every change here is applied to the live cluster by Argo CD, so check it first: YAML parses, Kustomize directories
-# build and pass schema checks, Applications are valid, and every referenced chart version exists.
+# build and pass schema checks, Applications are valid, and every referenced chart version exists. Plus renovate.json,
+# strictly: a config that needs migrating fails too.
 on:
   pull_request:
   push:
@@ -26,3 +27,10 @@ jobs:
 
       - name: Validate
         run: python3 .github/scripts/validate.py
+
+      # docker:// so Renovate's github-actions manager keeps the version current
+      - name: Renovate config (strict)
+        uses: docker://renovate/renovate:44.239.1
+        with:
+          entrypoint: renovate-config-validator
+          args: --strict renovate.json
