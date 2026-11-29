@@ -17,9 +17,6 @@ spec:
         releaseName: jenkins
         valuesObject:
           controller:
-            # Parked: 0 stops the controller and frees ~1 GiB on the workers for the ddd-microservices-lab SIT environment
-            # until the RAM upgrade. Its data stays on the Longhorn volume; set back to 1 to start Jenkins again
-            replicas: 0
             # Builds never run on the controller, only in agent pods
             numExecutors: 0
             # Helm test hooks are not run by Argo CD
@@ -28,7 +25,7 @@ spec:
             admin:
               createSecret: false
               existingSecret: jenkins-admin
-            # Workers have ~4 GiB each when ballooned to their floor; keep the controller small
+            # Workers have 10 GiB each (no ballooning), shared with the ddd-microservices-lab SIT environment and build pods
             resources:
               requests:
                 cpu: 250m
