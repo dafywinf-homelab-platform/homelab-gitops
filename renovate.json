@@ -1,0 +1,42 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Platform dependencies: Helm charts in Argo CD Applications, and Kustomize remote bases (MetalLB). Merging here changes the live cluster, so nothing merges itself: every update is a PR to review.",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "Europe/London",
+  "labels": [
+    "dependencies"
+  ],
+  "prHourlyLimit": 0,
+  "argocd": {
+    "managerFilePatterns": [
+      "/^apps/.+\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Major updates wait in the Dependency Dashboard until approved there",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "MetalLB: read the release notes before merging (https://metallb.universe.tf/release-notes/)",
+      "matchDepNames": [
+        "metallb/metallb"
+      ],
+      "prBodyNotes": [
+        "MetalLB hands out every LoadBalancer address (Traefik's .10). Check the release notes for layer-2 or CRD changes; the speakers restart one node at a time."
+      ]
+    },
+    {
+      "description": "Our own repos are Argo CD sources that track main: nothing to update",
+      "matchDepNames": [
+        "/^https://github\\.com/dafywinf(-homelab-platform)?/.+\\.git$/"
+      ],
+      "enabled": false
+    }
+  ]
+}
