@@ -30,7 +30,7 @@ jobs:
 
       # docker:// so Renovate's github-actions manager keeps the version current
       - name: Renovate config (strict)
-        uses: docker://renovate/renovate:44.239.1
+        uses: docker://renovate/renovate:44.264.1
         with:
           entrypoint: renovate-config-validator
           args: --strict renovate.json
