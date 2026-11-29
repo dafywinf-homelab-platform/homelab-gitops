@@ -64,7 +64,7 @@
       ],
       "dependencyDashboardApproval": true,
       "prBodyNotes": [
-        "Pick the traefik-crds release whose `crds-files/traefik/` equal the traefik chart's `crds/traefik.io_*.yaml` (37.0.0 = 1.10.0, 37.4.0 = 1.12.0). Merge the CRDs before the chart."
+        "Pick the traefik-crds release whose `crds-files/traefik/` match the CRDs of the Traefik Proxy version the chart runs (`kubernetes-crd-definition-v1.yml` at that tag), not the chart's own `crds/`, which from 42.x run a minor ahead. 37.0.0 = 1.10.0, 37.4.0 = 1.12.0, 42.4.3 = 1.18.0. Merge the CRDs before the chart."
       ]
     },
     {
@@ -73,7 +73,7 @@
         "traefik"
       ],
       "prBodyNotes": [
-        "The traefik Application skips CRDs (ADR-008); `traefik-crds` owns them. If this version changes `crds/traefik.io_*.yaml`, bump `apps/platform/ingress/traefik-crds.yaml` to the matching traefik-crds release and merge that first."
+        "The traefik Application skips CRDs (ADR-008); `traefik-crds` owns them. If this version moves the Traefik Proxy version (a new minor especially), bump `apps/platform/ingress/traefik-crds.yaml` to the matching traefik-crds release and merge that first."
       ]
     }
   ],
