@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: https://traefik.github.io/charts
       chart: traefik
-      targetRevision: 37.0.0
+      targetRevision: 37.4.0
       helm:
         releaseName: traefik
         # Don't apply the chart's crds/ (as Helm never did on upgrade). The Gateway API CRDs belong to k3s's bundled
