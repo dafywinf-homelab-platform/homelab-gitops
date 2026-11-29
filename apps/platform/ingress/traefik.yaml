@@ -41,10 +41,14 @@ spec:
               exposedPort: 9100
               port: 9100
               protocol: TCP
+              http:
+                aliasHeadersStrategy: keep
             traefik:
               exposedPort: 9000
               port: 9000
               protocol: TCP
+              http:
+                aliasHeadersStrategy: keep
             web:
               expose:
                 default: true
@@ -53,6 +57,16 @@ spec:
               protocol: TCP
               http:
                 aliasHeadersStrategy: keep
+                # Explicit so Traefik doesn't warn at start-up. Encoded characters in paths stay allowed (the default since
+                # v3.6.7): Argo CD's API puts URL-encoded repo URLs (%2F) in its paths
+                encodedCharacters: &encodedCharacters
+                  allowEncodedSlash: true
+                  allowEncodedBackSlash: true
+                  allowEncodedNullCharacter: true
+                  allowEncodedSemicolon: true
+                  allowEncodedPercent: true
+                  allowEncodedQuestionMark: true
+                  allowEncodedHash: true
             websecure:
               expose:
                 default: true
@@ -67,10 +81,14 @@ spec:
                   options: ""
                 # Explicit so Traefik doesn't warn at start-up (v3.7.12+); keep = forward headers such as X_Foo unchanged
                 aliasHeadersStrategy: keep
+                encodedCharacters: *encodedCharacters
           providers:
             kubernetesCRD:
               enabled: true
               namespaces: []
+              # Collision-safe generated names (v3.7.11+), recommended for new setups. Free to turn on here: there are no
+              # Traefik custom resources and nothing refers to <namespace>-<name>@kubernetescrd names
+              safeNaming: true
             kubernetesIngress:
               enabled: true
               namespaces: []
