@@ -1,5 +1,5 @@
 # platform -> ci -> jenkins: Jenkins LTS controller (no executors) that builds Java applications in throwaway agent pods
-# (label `maven`: Maven 3.10 + Eclipse Temurin JDK 25) in the jenkins-agents namespace. UI at https://jenkins.192-168-86-10.sslip.io.
+# (label `maven`: Maven 3.10 + Eclipse Temurin JDK 25) in the jenkins-agents namespace. UI at https://jenkins.home.dafydd-winfield.uk.
 # The admin login comes from Secret jenkins/jenkins-admin, which the sealed-secrets controller creates from
 # jenkins-extras/jenkins-admin.sealedsecret.yaml (re-seal with `make seal-jenkins-admin`).
 apiVersion: argoproj.io/v1alpha1
@@ -21,7 +21,7 @@ spec:
             numExecutors: 0
             # Helm test hooks are not run by Argo CD
             testEnabled: false
-            jenkinsUrl: https://jenkins.192-168-86-10.sslip.io
+            jenkinsUrl: https://jenkins.home.dafydd-winfield.uk
             admin:
               createSecret: false
               existingSecret: jenkins-admin
@@ -44,14 +44,14 @@ spec:
             ingress:
               enabled: true
               ingressClassName: traefik
-              hostName: jenkins.192-168-86-10.sslip.io
+              hostName: jenkins.home.dafydd-winfield.uk
               path: /
               pathType: Prefix
               annotations:
                 traefik.ingress.kubernetes.io/router.entrypoints: websecure
               tls:
                 - hosts:
-                    - jenkins.192-168-86-10.sslip.io
+                    - jenkins.home.dafydd-winfield.uk
           persistence:
             storageClass: longhorn
             size: 10Gi

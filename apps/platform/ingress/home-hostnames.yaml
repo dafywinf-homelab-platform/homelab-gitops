@@ -1,0 +1,21 @@
+# platform -> ingress -> home-hostnames: *.home.dafydd-winfield.uk names for UIs whose own config can't carry them
+# yet. Argo CD is installed by Ansible (k3s-cluster-bootstrap), not by Argo CD (open item 21), so its second name
+# lives here until then. Every other UI sets its name in its own repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: home-hostnames
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/homelab-gitops.git
+    targetRevision: main
+    path: apps/platform/ingress/home-hostnames
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
