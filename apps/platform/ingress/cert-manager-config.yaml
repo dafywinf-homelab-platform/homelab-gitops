@@ -1,0 +1,23 @@
+# platform -> ingress -> cert-manager-config: the Let's Encrypt issuers, the Cloudflare API token they use (sealed),
+# and the wildcard certificate for *.home.dafydd-winfield.uk that Traefik serves by default.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-config
+  namespace: argocd
+  annotations:
+    # After cert-manager (-3) has its CRDs; before Traefik, which serves the certificate
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/homelab-gitops.git
+    targetRevision: main
+    path: apps/platform/ingress/cert-manager-config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
