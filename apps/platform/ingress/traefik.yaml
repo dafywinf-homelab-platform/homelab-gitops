@@ -104,6 +104,12 @@ spec:
             spec:
               type: LoadBalancer
               loadBalancerIP: 192.168.86.10
+          # Every HTTPS route without its own certificate gets the Let's Encrypt wildcard for *.home.dafydd-winfield.uk
+          # (cert-manager-config). Other names (sslip.io) get it too, so browsers warn there: use the *.home names.
+          tlsStore:
+            default:
+              defaultCertificate:
+                secretName: home-wildcard-tls
           volumes:
           - mountPath: /data/conf
             name: traefik-config

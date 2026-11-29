@@ -15,7 +15,7 @@ spec:
     - "*.home.dafydd-winfield.uk"
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-staging
+    name: letsencrypt
   privateKey:
     algorithm: ECDSA
     size: 256
