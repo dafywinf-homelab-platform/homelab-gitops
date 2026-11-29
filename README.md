@@ -15,6 +15,7 @@ platform                 root Application (created by Ansible, see below) -> app
 │   └── metallb          MetalLB v0.14.8 (upstream native manifests via Kustomize) + address pool .10-.19
 │                        (networking/metallb-config/). Adopted from the k3s Ansible collection in place
 ├── ingress              apps/platform/ingress.yaml
+│   ├── traefik-crds     traefik-crds chart 1.10.0: Traefik's own CRDs (*.traefik.io), wave -1
 │   └── traefik          Traefik chart 37.0.0 (+ ingress/traefik-extras/: traefik-config ConfigMap), LB 192.168.86.10
 ├── maintenance          apps/platform/maintenance.yaml
 │   ├── kured            kured chart 6.1.0: node reboots after OS patching, 03:00-05:00
