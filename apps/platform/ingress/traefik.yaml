@@ -1,5 +1,7 @@
 # platform -> ingress -> traefik: the cluster ingress controller, LoadBalancer 192.168.86.10 (MetalLB).
-# Adopted from the Ansible `traefik` role's Helm release (same release name/namespace); values are what it rendered.
+# Adopted from the Ansible `traefik` role's Helm release (same release name/namespace). Values migrated for chart 42
+# (schema-checked since 39): websecure TLS under ports.*.http, Service fields under service.spec; the old dashboard and
+# globalArguments keys, ignored since before 37, dropped. CRDs: traefik-crds, paired with the Proxy version (see there).
 # Second source: the traefik-config ConfigMap (file provider: default security-headers middleware).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -11,7 +13,7 @@ spec:
   sources:
     - repoURL: https://traefik.github.io/charts
       chart: traefik
-      targetRevision: 37.4.0
+      targetRevision: 42.4.3
       helm:
         releaseName: traefik
         # Don't apply the chart's crds/ (as Helm never did on upgrade). The Gateway API CRDs belong to k3s's bundled
@@ -22,8 +24,6 @@ spec:
           additionalArguments:
           - --providers.file.filename=/data/conf/traefik-config.yaml
           - --serversTransport.insecureSkipVerify=true
-          dashboard:
-            enabled: true
           deployment:
             additionalContainers: []
             annotations: {}
@@ -31,8 +31,6 @@ spec:
             initContainers: null
             podAnnotations: {}
             replicas: 1
-          globalArguments:
-          - --global.sendanonymoususage=false
           ingressRoute:
             dashboard:
               enabled: false
@@ -53,17 +51,22 @@ spec:
               exposedPort: 80
               port: 8000
               protocol: TCP
+              http:
+                aliasHeadersStrategy: keep
             websecure:
               expose:
                 default: true
               exposedPort: 443
               port: 8443
               protocol: TCP
-              tls:
-                certResolver: ""
-                domains: []
-                enabled: true
-                options: ""
+              http:
+                tls:
+                  certResolver: ""
+                  domains: []
+                  enabled: true
+                  options: ""
+                # Explicit so Traefik doesn't warn at start-up (v3.7.12+); keep = forward headers such as X_Foo unchanged
+                aliasHeadersStrategy: keep
           providers:
             kubernetesCRD:
               enabled: true
@@ -78,12 +81,10 @@ spec:
           service:
             annotations: {}
             enabled: true
-            externalIPs: []
             labels: {}
-            loadBalancerSourceRanges: []
             spec:
+              type: LoadBalancer
               loadBalancerIP: 192.168.86.10
-            type: LoadBalancer
           volumes:
           - mountPath: /data/conf
             name: traefik-config
