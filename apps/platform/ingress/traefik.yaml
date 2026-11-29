@@ -57,12 +57,13 @@ spec:
               protocol: TCP
               http:
                 aliasHeadersStrategy: keep
-                # Explicit so Traefik doesn't warn at start-up. Encoded characters in paths stay allowed (the default since
-                # v3.6.7): Argo CD's API puts URL-encoded repo URLs (%2F) in its paths
+                # Encoded characters in paths stay allowed (the default since v3.6.7; Argo CD's API puts URL-encoded repo
+                # URLs, %2F, in its paths), except %00: no real URL carries a null byte. One denial is also what stops
+                # Traefik's start-up warning, which fires while no entrypoint denies any encoded character.
                 encodedCharacters: &encodedCharacters
                   allowEncodedSlash: true
                   allowEncodedBackSlash: true
-                  allowEncodedNullCharacter: true
+                  allowEncodedNullCharacter: false
                   allowEncodedSemicolon: true
                   allowEncodedPercent: true
                   allowEncodedQuestionMark: true
