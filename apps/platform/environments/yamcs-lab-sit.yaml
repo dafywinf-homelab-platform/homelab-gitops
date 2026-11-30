@@ -1,0 +1,24 @@
+# platform -> environments -> yamcs-lab-sit: the SIT environment of yamcs-lab (Yamcs and a spacecraft simulator),
+# defined in its own repo (yamcs-lab-deploy: charts, values, the SealedSecret, and the child Applications).
+#
+# Synced automatically: it creates the child Applications (infra, simulator, yamcs-server), which sync automatically
+# too, so every release Renovate merges into yamcs-lab-deploy is deployed.
+# SIT needs ~800 MiB of memory requests and a 5 GiB Longhorn volume.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: yamcs-lab-sit
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/yamcs-lab-deploy.git
+    targetRevision: main
+    path: argocd/sit
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
