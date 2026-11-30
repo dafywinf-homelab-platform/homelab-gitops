@@ -5,7 +5,7 @@ Desired state of the Proxmox K3s cluster, deployed by **Argo CD** using the app-
 ```
 platform                 root Application (created by Ansible, see below) -> apps/platform/
 ├── ci                   apps/platform/ci.yaml
-│   └── jenkins          Jenkins chart 5.13.3 (LTS 2.580.2): Java builds in Maven/JDK 25 agent pods
+│   └── jenkins          Jenkins chart 5.14.2 (LTS 2.580.3): Java builds in Maven/JDK 25 agent pods
 │                        (+ ci/jenkins-extras/: the jenkins-agents and jenkins-docker Namespaces, where the
 │                         build pods run, Jenkins' Role in jenkins-docker, and the jenkins-admin SealedSecret)
 ├── environments         apps/platform/environments.yaml
@@ -13,11 +13,15 @@ platform                 root Application (created by Ansible, see below) -> app
 │   │                    it and its child Applications sync automatically)
 │   └── yamcs-lab-sit    SIT of yamcs-lab (Yamcs + simulator), from repo yamcs-lab-deploy (app-of-apps, same way)
 ├── networking           apps/platform/networking.yaml
-│   └── metallb          MetalLB v0.14.8 (upstream native manifests via Kustomize) + address pool .10-.19
+│   └── metallb          MetalLB v0.16.2 (upstream native manifests via Kustomize) + address pool .10-.19
 │                        (networking/metallb-config/). Adopted from the k3s Ansible collection in place
 ├── ingress              apps/platform/ingress.yaml
-│   ├── traefik-crds     traefik-crds chart 1.10.0: Traefik's own CRDs (*.traefik.io), wave -1
-│   └── traefik          Traefik chart 37.0.0 (+ ingress/traefik-extras/: traefik-config ConfigMap), LB 192.168.86.10
+│   ├── cert-manager     cert-manager v1.21.3, wave -3
+│   ├── cert-manager-config   Let's Encrypt issuers (DNS-01 via Cloudflare, token sealed) and the wildcard
+│   │                    certificate for *.home.dafydd-winfield.uk, Traefik's default certificate; wave -2
+│   ├── traefik-crds     traefik-crds chart 1.18.0: Traefik's own CRDs (*.traefik.io), wave -1
+│   ├── traefik          Traefik chart 42.4.3 (+ ingress/traefik-extras/: traefik-config ConfigMap), LB 192.168.86.10
+│   └── home-hostnames   *.home.dafydd-winfield.uk names for UIs that can't set their own yet (Argo CD)
 ├── maintenance          apps/platform/maintenance.yaml
 │   ├── kured            kured chart 6.1.0: node reboots after OS patching, 03:00-05:00
 │   └── system-upgrade-controller   v0.21.1 + the k3s upgrade Plans (maintenance/system-upgrade-controller-config/):
@@ -36,7 +40,7 @@ platform                 root Application (created by Ansible, see below) -> app
 | Layer | Repo | What it owns |
 |---|---|---|
 | VMs | `proxmox-vm-bootstrap` (Terraform) | Proxmox VMs, cloud-init |
-| Cluster bootstrap | `k3s-cluster-bootstrap` (Ansible) | k3s, kube-vip, MetalLB, OS patching, system-upgrade-controller, **Argo CD and the root `platform` Application** |
+| Cluster bootstrap | `k3s-cluster-bootstrap` (Ansible) | k3s, kube-vip, OS patching, **Argo CD and the root `platform` Application**. MetalLB and system-upgrade-controller were installed here and are now owned by this repo |
 | Platform apps | **this repo** (Argo CD) | Everything below `platform` |
 | Charts | e.g. `kube-monitoring-chart` | Helm charts referenced from here |
 
@@ -56,10 +60,11 @@ full resync) they come up in dependency order. Argo CD waits for each wave to be
 | -4 | secrets | The SealedSecret CRD and controller before any app ships a SealedSecret |
 | -3 | storage | StorageClasses and the Longhorn CSI driver before anything requests a volume |
 | -3 | networking | MetalLB before anything asks for a LoadBalancer address (Traefik's `.10`) |
-| -2 | ingress | Traefik (CRDs, LoadBalancer `192.168.86.10`) before anything that publishes a UI |
+| -2 | ingress | cert-manager, the wildcard certificate and Traefik (CRDs, LoadBalancer `192.168.86.10`) before anything that publishes a UI |
 | -1 | maintenance | kured |
 | 0 | monitoring | Uses ingress. New groups default to wave 0 as well |
 | 1 | ci | Jenkins: a Longhorn volume and an ingress |
+| 2 | environments | The SIT app-of-apps, last: they need storage, ingress and the certificate |
 
 Waiting on the *health* of an Application needs Argo CD's Application health check, which Argo CD disabled by default in
 1.8. It is enabled in the `argocd` role's Helm values in `k3s-cluster-bootstrap`
@@ -77,9 +82,10 @@ the release itself: `helm uninstall` would delete the resources.
 
 ## Access
 
-Argo CD UI: <https://argocd.192.168.86.10.sslip.io> (user `admin`, password in the `argocd-initial-admin-secret` secret).
+Argo CD UI: <https://argocd.home.dafydd-winfield.uk> (also <https://argocd.192.168.86.10.sslip.io>; user `admin`, password
+in the `argocd-initial-admin-secret` secret).
 
-Jenkins: <https://jenkins.192-168-86-10.sslip.io> (user `admin`; read the password with
+Jenkins: <https://jenkins.home.dafydd-winfield.uk> (user `admin`; read the password with
 `kubectl -n jenkins get secret jenkins-admin -o jsonpath='{.data.jenkins-admin-password}' | base64 -d`, change it with
 `make seal-jenkins-admin`). Builds run
 in agent pods, never on the controller. Two build pods at most at a time.
