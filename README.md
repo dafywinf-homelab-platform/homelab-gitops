@@ -9,8 +9,9 @@ platform                 root Application (created by Ansible, see below) -> app
 │                        (+ ci/jenkins-extras/: the jenkins-agents and jenkins-docker Namespaces, where the
 │                         build pods run, Jenkins' Role in jenkins-docker, and the jenkins-admin SealedSecret)
 ├── environments         apps/platform/environments.yaml
-│   └── ddd-microservices-lab-sit   SIT of ddd-microservices-lab, from repo ddd-microservices-lab-deploy (app-of-apps;
-│                        it and its child Applications sync automatically)
+│   ├── ddd-microservices-lab-sit   SIT of ddd-microservices-lab, from repo ddd-microservices-lab-deploy (app-of-apps;
+│   │                    it and its child Applications sync automatically)
+│   └── yamcs-lab-sit    SIT of yamcs-lab (Yamcs + simulator), from repo yamcs-lab-deploy (app-of-apps, same way)
 ├── networking           apps/platform/networking.yaml
 │   └── metallb          MetalLB v0.14.8 (upstream native manifests via Kustomize) + address pool .10-.19
 │                        (networking/metallb-config/). Adopted from the k3s Ansible collection in place
