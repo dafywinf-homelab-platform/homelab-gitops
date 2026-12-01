@@ -12,7 +12,7 @@ spec:
   sources:
     - repoURL: https://charts.jenkins.io
       chart: jenkins
-      targetRevision: 5.14.2
+      targetRevision: 5.14.8
       helm:
         releaseName: jenkins
         valuesObject:
