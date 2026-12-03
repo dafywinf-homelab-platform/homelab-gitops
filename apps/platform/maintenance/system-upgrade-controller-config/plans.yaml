@@ -31,7 +31,7 @@ spec:
   serviceAccountName: system-upgrade
   upgrade:
     image: rancher/k3s-upgrade
-  version: v1.37.2+k3s1
+  version: v1.37.3+k3s1
 ---
 # Workers after all masters are done (prepare step waits for server-plan), drained one at a time.
 apiVersion: upgrade.cattle.io/v1
@@ -59,4 +59,4 @@ spec:
   serviceAccountName: system-upgrade
   upgrade:
     image: rancher/k3s-upgrade
-  version: v1.37.2+k3s1
+  version: v1.37.3+k3s1
