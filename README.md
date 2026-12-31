@@ -11,7 +11,8 @@ platform                 root Application (created by Ansible, see below) -> app
 ├── environments         apps/platform/environments.yaml
 │   ├── ddd-microservices-lab-sit   SIT of ddd-microservices-lab, from repo ddd-microservices-lab-deploy (app-of-apps;
 │   │                    it and its child Applications sync automatically)
-│   └── yamcs-lab-sit    SIT of yamcs-lab (Yamcs + simulator), from repo yamcs-lab-deploy (app-of-apps, same way)
+│   ├── yamcs-lab-sit    SIT of yamcs-lab (Yamcs + simulator), from repo yamcs-lab-deploy (app-of-apps, same way)
+│   └── household-planner-sit  SIT of the household planner, made-up figures only, from repo household-planner-deploy
 ├── networking           apps/platform/networking.yaml
 │   └── metallb          MetalLB v0.16.2 (upstream native manifests via Kustomize) + address pool .10-.19
 │                        (networking/metallb-config/). Adopted from the k3s Ansible collection in place
