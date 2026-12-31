@@ -25,6 +25,13 @@ spec:
             admin:
               createSecret: false
               existingSecret: jenkins-admin
+            # Tokens of the planner's deploy job, mounted in the controller as files, where build pods can't reach them.
+            # The job definition below hands them to that one folder. Jenkins doesn't start without this Secret
+            additionalExistingSecrets:
+              - name: planner-sit-deployer
+                keyName: image-read-token
+              - name: planner-sit-deployer
+                keyName: deploy-write-token
             # Workers have 10 GiB each (no ballooning), shared with the ddd-microservices-lab SIT environment and build pods
             resources:
               requests:
@@ -38,9 +45,77 @@ spec:
             # configuration-as-code)
             additionalPlugins:
               - github-branch-source:1988.v87ea_66346560
+              - job-dsl:3775.vcb_e6f48888f3
               - junit:1458.1460.vd53b_087eeb_2c
               - pipeline-graph-view:1053.v9df19e6ceed2
               - timestamper:1.30
+            JCasC:
+              configScripts:
+                # Moves the household planner's SIT to each new version, with our own Renovate (ADR-030). The pipeline is
+                # ci/Jenkinsfile in household-planner-deploy. A changed token is read when Jenkins restarts.
+                # Hosted Renovate keeps the two image versions here up to date (renovate.json)
+                planner-sit-deployer: |
+                  jobs:
+                    - providedEnv:
+                        RENOVATE_IMAGE: renovate/renovate:45.60.5@sha256:4e8dd3eb428d263a86c5a091135463b23e78ceb05fa91ad8f965bed57daa016f
+                        TOOLS_IMAGE: alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+                    - script: |
+                        // Encrypted before it is saved, so no token is in plain text on the Jenkins volume
+                        def token = { key ->
+                          def file = new File('/run/secrets/additional/planner-sit-deployer-' + key)
+                          hudson.util.Secret.fromString(file.text.trim()).encryptedValue
+                        }
+                        def tokens = [
+                          'image-read-token'  : 'Reads the private image (classic, read:packages)',
+                          'deploy-write-token': 'Writes to household-planner-deploy only (fine-grained)',
+                        ]
+
+                        folder('household-planner') {
+                          description('The household planner on this cluster')
+                        }
+                        // The tokens belong to this folder: a job anywhere else can't use them
+                        folder('household-planner/sit') {
+                          description('SIT, with made-up figures only')
+                          configure { root ->
+                            def all = (root / 'properties')
+                              .appendNode('com.cloudbees.hudson.plugins.folder.properties.FolderCredentialsProvider_-FolderCredentialsProperty')
+                              .appendNode('domainCredentialsMap', [class: 'hudson.util.CopyOnWriteMap$Hash'])
+                              .appendNode('entry')
+                            all.appendNode('com.cloudbees.plugins.credentials.domains.Domain').appendNode('specifications')
+                            def list = all.appendNode('java.util.concurrent.CopyOnWriteArrayList')
+                            tokens.each { key, about ->
+                              def one = list.appendNode('org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl')
+                              one.appendNode('scope', 'GLOBAL')
+                              one.appendNode('id', key)
+                              one.appendNode('description', about)
+                              one.appendNode('secret', token(key))
+                            }
+                          }
+                        }
+                        pipelineJob('household-planner/sit/deploy') {
+                          description('Every 2 minutes: is there a newer planner than the one in SIT? If so, Renovate moves SIT to it. To stop it, add a HOLD file to household-planner-deploy.')
+                          parameters {
+                            stringParam('RENOVATE_IMAGE', RENOVATE_IMAGE, 'Set in homelab-gitops')
+                            stringParam('TOOLS_IMAGE', TOOLS_IMAGE, 'Set in homelab-gitops')
+                          }
+                          logRotator { numToKeep(200) }
+                          properties {
+                            disableConcurrentBuilds()
+                            pipelineTriggers { triggers { cron { spec('H/2 * * * *') } } }
+                          }
+                          definition {
+                            cpsScm {
+                              scm {
+                                git {
+                                  remote { url('https://github.com/dafywinf-homelab-platform/household-planner-deploy.git') }
+                                  branch('main')
+                                }
+                              }
+                              scriptPath('ci/Jenkinsfile')
+                              lightweight(true)
+                            }
+                          }
+                        }
             ingress:
               enabled: true
               ingressClassName: traefik

@@ -1,0 +1,7 @@
+# The planner's deploy job runs its pod as this account, to see whether SIT runs the new version. All it can do is look at
+# one Deployment: the Role is in household-planner-deploy (chart/templates/jenkins-reader.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: planner-sit-reader
+  namespace: jenkins-agents

@@ -7,7 +7,8 @@ platform                 root Application (created by Ansible, see below) -> app
 ├── ci                   apps/platform/ci.yaml
 │   └── jenkins          Jenkins chart 5.14.2 (LTS 2.580.3): Java builds in Maven/JDK 25 agent pods
 │                        (+ ci/jenkins-extras/: the jenkins-agents and jenkins-docker Namespaces, where the
-│                         build pods run, Jenkins' Role in jenkins-docker, and the jenkins-admin SealedSecret)
+│                         build pods run, Jenkins' Role in jenkins-docker, and the SealedSecrets jenkins-admin and
+│                         planner-sit-deployer). Its job household-planner/sit/deploy is defined in jenkins.yaml
 ├── environments         apps/platform/environments.yaml
 │   ├── ddd-microservices-lab-sit   SIT of ddd-microservices-lab, from repo ddd-microservices-lab-deploy (app-of-apps;
 │   │                    it and its child Applications sync automatically)
@@ -100,6 +101,11 @@ Run build steps in `container('maven')`. In a `maven-docker` pod, Testcontainers
 `DOCKER_HOST` with no extra setup; every build starts with an empty Docker, so test images are downloaded each time.
 Privileged means root on the worker, which is why those pods have a namespace of their own.
 
+The job `household-planner/sit/deploy` moves the household planner's SIT to each new version, with our own Renovate
+(ADR-030). The job, its schedule and its images are in `apps/platform/ci/jenkins.yaml`, not made in the UI: a change made
+there is lost at the next restart. Its pipeline is `ci/Jenkinsfile` in `household-planner-deploy`. Its tokens belong to
+the folder `household-planner/sit`, so no job elsewhere can use them.
+
 ## Secrets
 
 Secrets live in this repo as **SealedSecrets**: encrypted with the cluster's public key, so they are safe to commit to
@@ -114,8 +120,10 @@ make seal NAMESPACE=my-app NAME=my-app-db KEYS='username password' OUT=apps/plat
 make seal-jenkins-admin
 # Change the Grafana admin login
 make seal-grafana-admin
+# Change the two tokens of the planner's deploy job
+make seal-planner-sit-deployer
 # then commit the file; Argo CD applies it and the controller updates the Secret within seconds
-# Jenkins and Grafana read their admin login only at startup: after the change is synced, restart them
+# Jenkins and Grafana read their admin login, and Jenkins its job tokens, only at startup: after the change is synced, restart them
 #   kubectl -n jenkins rollout restart statefulset jenkins
 #   kubectl -n kube-monitoring rollout restart deployment kube-monitoring-grafana
 ```
