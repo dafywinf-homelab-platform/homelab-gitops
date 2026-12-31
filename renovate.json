@@ -16,6 +16,19 @@
   },
   "packageRules": [
     {
+      "description": "Our own Renovate and the tools beside it: Renovate is released many times a week, so once a month is enough",
+      "matchFileNames": [
+        "apps/platform/ci/jenkins.yaml"
+      ],
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "groupName": "planner deploy job images",
+      "schedule": [
+        "* 0-5 1 * *"
+      ]
+    },
+    {
       "description": "Major updates wait in the Dependency Dashboard until approved there",
       "matchUpdateTypes": [
         "major"
@@ -78,6 +91,17 @@
     }
   ],
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The images of the planner's deploy job, in the Jenkins job definition",
+      "managerFilePatterns": [
+        "/^apps/platform/ci/jenkins\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:RENOVATE|TOOLS)_IMAGE: (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
     {
       "customType": "regex",
       "description": "system-upgrade-controller release files in a Kustomization",
