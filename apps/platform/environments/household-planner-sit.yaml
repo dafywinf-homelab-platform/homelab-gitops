@@ -1,0 +1,24 @@
+# platform -> environments -> household-planner-sit: a test copy of the household planner with made-up figures only,
+# defined in its own repo (household-planner-deploy: chart, values, the SealedSecret, and the child Applications).
+#
+# Synced automatically: it creates the child Applications (secrets, planner), which sync automatically too, so every
+# version Renovate merges into household-planner-deploy is deployed.
+# SIT needs 384 MiB of memory requests and no storage. The image is private (ghcr-pull in the deploy repo).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: household-planner-sit
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dafywinf-homelab-platform/household-planner-deploy.git
+    targetRevision: main
+    path: argocd/sit
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
